@@ -55,6 +55,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
+            'profile_locked' => 'boolean',
             'password_changed_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];

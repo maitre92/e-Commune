@@ -10,7 +10,9 @@ use App\Http\Requests\Web\UpdateUserRequest;
 use App\Models\Mairie;
 use App\Models\User;
 use App\Services\Permissions\PermissionManager;
+use App\Services\Users\DataPurger;
 use App\Services\Users\UserProvisioningService;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -104,9 +106,20 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('status', "Utilisateur « {$user->name} » modifié.");
     }
 
-    public function destroy(User $user, UserProvisioningService $provisioning): RedirectResponse
+    public function destroy(Request $request, User $user, UserProvisioningService $provisioning, DataPurger $purger): RedirectResponse
     {
         Gate::authorize('delete', $user);
+
+        // Le superadmin supprime définitivement, avec toutes les données du compte ; le numéro doit être retapé.
+        if ($request->user()->isSuperadmin() && ! $user->isSuperadmin()) {
+            if (PhoneNumber::normalize((string) $request->input('confirm_phone')) !== $user->phone) {
+                return redirect()->route('users.index')->with('error', 'Suppression annulée : le numéro saisi ne correspond pas à ce compte.');
+            }
+
+            $purger->purgeUser($request->user(), $user);
+
+            return redirect()->route('users.index')->with('status', "Compte « {$user->name} » supprimé avec toutes ses données.");
+        }
 
         try {
             $user->delete();
@@ -123,7 +136,11 @@ class UserController extends Controller
     {
         Gate::authorize('resetPassword', $user);
 
-        $temporary = $provisioning->resetPassword(request()->user(), $user);
+        try {
+            $temporary = $provisioning->resetPassword(request()->user(), $user);
+        } catch (ValidationException) {
+            return redirect()->route('users.index')->with('error', 'Profil verrouillé : déverrouillez ce compte avant de réinitialiser son mot de passe.');
+        }
 
         return redirect()->route('users.index')
             ->with('status', "Mot de passe réinitialisé pour {$user->name}.")
@@ -138,6 +155,20 @@ class UserController extends Controller
         $provisioning->revokeAccess($user);
 
         return redirect()->route('users.index')->with('status', "Accès révoqué pour {$user->name}.");
+    }
+
+    /** Compte partagé (testeurs, examen Google Play) : verrouille ou déverrouille son profil et son mot de passe. */
+    public function profileLock(Request $request, User $user, UserProvisioningService $provisioning): RedirectResponse
+    {
+        $locked = $request->boolean('locked');
+
+        try {
+            $provisioning->setProfileLock($request->user(), $user, $locked);
+        } catch (ValidationException $e) {
+            return redirect()->route('users.index')->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('users.index')->with('status', $locked ? "Profil de {$user->name} verrouillé." : "Profil de {$user->name} déverrouillé.");
     }
 
     /**

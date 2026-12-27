@@ -13,7 +13,8 @@ use LogicException;
  * Ligne du journal d'audit (D11) : écrite uniquement par ActivityLogger, jamais modifiée ni supprimée.
  * Les mises à jour de masse (`update()` / `delete()` sur le builder) ne déclenchent pas les événements de
  * modèle : elles sont interdites (test d'architecture) et, en production, le compte applicatif n'a pas les
- * droits UPDATE/DELETE sur cette table.
+ * droits UPDATE/DELETE sur cette table. Seule exception : la suppression définitive d'un compte ou d'une
+ * mairie par le superadmin (App\Services\Users\DataPurger).
  */
 #[Fillable([
     'user_id', 'user_name', 'user_role', 'mairie_id', 'action', 'module', 'description',

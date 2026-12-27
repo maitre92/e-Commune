@@ -7,8 +7,8 @@ use App\Models\User;
 
 /**
  * Chaque action reflète directement la
- * permission du manifeste. L'invariant « aucun utilisateur rattaché » pour la suppression vit dans le
- * contrôleur, pas ici (Gate::before contourne l'autorisation pour le superadmin, D16).
+ * permission du manifeste. L'invariant « aucun utilisateur rattaché » pour la suppression douce vit dans
+ * le contrôleur ; le superadmin, lui, supprime la mairie avec toutes ses données (DataPurger).
  */
 class MairiePolicy
 {

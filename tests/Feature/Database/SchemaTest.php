@@ -41,7 +41,7 @@ class SchemaTest extends TestCase
     public function test_users_table_has_the_validated_columns(): void
     {
         $expected = [
-            'id', 'name', 'phone', 'password', 'is_active', 'must_change_password', 'password_changed_at',
+            'id', 'name', 'phone', 'password', 'is_active', 'must_change_password', 'profile_locked', 'password_changed_at',
             'mairie_id', 'photo_path', 'last_login_at', 'remember_token', 'created_at', 'updated_at', 'deleted_at',
         ];
 

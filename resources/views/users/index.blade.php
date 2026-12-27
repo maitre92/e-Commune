@@ -80,6 +80,9 @@
                                     @if ($user->must_change_password)
                                         <span class="badge bg-warning-subtle">Mot de passe temporaire</span>
                                     @endif
+                                    @if ($user->profile_locked)
+                                        <span class="badge bg-info-subtle">Profil verrouillé</span>
+                                    @endif
                                 </td>
                                 <td class="d-flex gap-1">
                                     <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#ficheUser-{{ $user->id }}" title="Consulter">
@@ -106,7 +109,21 @@
                                             </button>
                                         </form>
                                     @endcan
-                                    @can('delete', $user)
+                                    @if (auth()->user()->isSuperadmin() && ! $user->isSuperadmin())
+                                        <form method="POST" action="{{ route('users.profile-lock', $user) }}" class="js-confirm" data-title="{{ $user->profile_locked ? 'Déverrouiller le profil ?' : 'Verrouiller le profil ?' }}" data-text="{{ $user->profile_locked ? $user->name.' pourra de nouveau changer son mot de passe et ses informations.' : 'Compte partagé : personne ne pourra changer le mot de passe, le numéro, le nom ni la photo de '.$user->name.'.' }}" data-confirm="{{ $user->profile_locked ? 'Déverrouiller' : 'Verrouiller' }}">
+                                            @csrf
+                                            @method('PUT')
+                                            <input type="hidden" name="locked" value="{{ $user->profile_locked ? 0 : 1 }}">
+                                            <button type="submit" class="btn btn-primary btn-sm" title="{{ $user->profile_locked ? 'Déverrouiller le profil' : 'Verrouiller le profil (compte partagé)' }}">
+                                                <i class='bx {{ $user->profile_locked ? 'bx-lock-open-alt' : 'bx-lock-alt' }}'></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @if (auth()->user()->isSuperadmin() && ! $user->isSuperadmin())
+                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#purgeUser-{{ $user->id }}" title="Supprimer avec toutes ses données">
+                                            <i class='bx bx-trash'></i>
+                                        </button>
+                                    @elsecan('delete', $user)
                                         <form method="POST" action="{{ route('users.destroy', $user) }}" class="js-confirm" data-title="Supprimer cet utilisateur ?" data-text="{{ $user->name }} sera supprimé (récupérable)." data-confirm="Supprimer">
                                             @csrf
                                             @method('DELETE')
@@ -114,7 +131,7 @@
                                                 <i class='bx bx-trash'></i>
                                             </button>
                                         </form>
-                                    @endcan
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -128,6 +145,9 @@
 
     @foreach ($users as $user)
         @include('users._fiche', ['user' => $user])
+        @if (auth()->user()->isSuperadmin() && ! $user->isSuperadmin())
+            @include('users._purge', ['user' => $user])
+        @endif
     @endforeach
     @can('create', \App\Models\User::class)
         <div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">

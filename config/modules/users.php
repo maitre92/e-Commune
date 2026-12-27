@@ -17,9 +17,11 @@ return [
         'activate' => 'Activer ou désactiver un utilisateur',
         'reset_password' => 'Réinitialiser un mot de passe',
         'revoke_access' => 'Révoquer les sessions et jetons',
+        'lock_profile' => 'Verrouiller le profil d\'un compte partagé',
     ],
 
-    'reserved' => [],
+    // Réservée au superadmin : jamais attribuable à un autre rôle.
+    'reserved' => ['lock_profile'],
 
     'roles' => [
         'admin_national' => [

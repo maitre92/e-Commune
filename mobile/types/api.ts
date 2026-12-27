@@ -20,6 +20,8 @@ export interface User {
   role: Role | null;
   institution: Institution | null;
   must_change_password: boolean;
+  /** Compte partagé : profil et mot de passe non modifiables (absent sur un ancien serveur). */
+  profile_locked?: boolean;
   permissions: string[];
 }
 

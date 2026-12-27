@@ -104,7 +104,7 @@ export default function ProfileScreen() {
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Photo et identité */}
         <LinearGradient colors={['#13693c', '#1e8a4c']} style={styles.hero}>
-          <Pressable onPress={choosePhoto} style={styles.avatarWrap} accessibilityLabel="Changer ma photo">
+          <Pressable onPress={choosePhoto} disabled={user?.profile_locked} style={styles.avatarWrap} accessibilityLabel="Changer ma photo">
             {user?.photo_url ? (
               <Image source={{ uri: user.photo_url }} style={styles.avatar} />
             ) : (
@@ -112,9 +112,11 @@ export default function ProfileScreen() {
                 <Text style={styles.initials}>{initials}</Text>
               </View>
             )}
-            <View style={styles.camera}>
-              <MaterialCommunityIcons name="camera" size={18} color="#ffffff" />
-            </View>
+            {user?.profile_locked ? null : (
+              <View style={styles.camera}>
+                <MaterialCommunityIcons name="camera" size={18} color="#ffffff" />
+              </View>
+            )}
           </Pressable>
           <Text style={styles.heroName}>{user?.name}</Text>
           <Text style={styles.heroRole}>
@@ -127,36 +129,42 @@ export default function ProfileScreen() {
           {message?.text}
         </HelperText>
 
-        <Card style={styles.card}>
-          <Card.Title title="Mes informations" titleStyle={styles.cardTitle} left={(p) => <MaterialCommunityIcons {...p} name="account-edit-outline" size={26} color={colors.primary} />} />
-          <Card.Content style={{ gap: 10 }}>
-            <TextInput mode="outlined" label="Nom et prénom(s)" value={name} onChangeText={setName} />
-            <TextInput mode="outlined" label="Numéro de téléphone (identifiant)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-            {phoneChanged ? (
-              <TextInput mode="outlined" label="Mot de passe actuel (pour changer de numéro)" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry />
-            ) : null}
-            <Button mode="contained" icon="content-save" onPress={saveInfo} loading={busy} disabled={busy}>
-              Enregistrer
-            </Button>
-          </Card.Content>
-        </Card>
+        {user?.profile_locked ? (
+          <Text style={styles.small}>Compte partagé : son profil et son mot de passe ne peuvent pas être modifiés.</Text>
+        ) : (
+          <>
+            <Card style={styles.card}>
+              <Card.Title title="Mes informations" titleStyle={styles.cardTitle} left={(p) => <MaterialCommunityIcons {...p} name="account-edit-outline" size={26} color={colors.primary} />} />
+              <Card.Content style={{ gap: 10 }}>
+                <TextInput mode="outlined" label="Nom et prénom(s)" value={name} onChangeText={setName} />
+                <TextInput mode="outlined" label="Numéro de téléphone (identifiant)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                {phoneChanged ? (
+                  <TextInput mode="outlined" label="Mot de passe actuel (pour changer de numéro)" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry />
+                ) : null}
+                <Button mode="contained" icon="content-save" onPress={saveInfo} loading={busy} disabled={busy}>
+                  Enregistrer
+                </Button>
+              </Card.Content>
+            </Card>
 
-        <Card style={styles.card}>
-          <Card.Title title="Mot de passe" titleStyle={styles.cardTitle} left={(p) => <MaterialCommunityIcons {...p} name="lock-outline" size={26} color={colors.primary} />} />
-          <Card.Content style={{ gap: 10 }}>
-            {changingPassword ? (
-              <>
-                <PasswordForm submitLabel="Enregistrer" onSubmit={changePassword} onSuccess={() => setChangingPassword(false)} />
-                <Text style={styles.small}>Vos autres appareils seront déconnectés.</Text>
-                <Button onPress={() => setChangingPassword(false)}>Annuler</Button>
-              </>
-            ) : (
-              <Button mode="outlined" icon="lock-reset" onPress={() => setChangingPassword(true)}>
-                Changer mon mot de passe
-              </Button>
-            )}
-          </Card.Content>
-        </Card>
+            <Card style={styles.card}>
+              <Card.Title title="Mot de passe" titleStyle={styles.cardTitle} left={(p) => <MaterialCommunityIcons {...p} name="lock-outline" size={26} color={colors.primary} />} />
+              <Card.Content style={{ gap: 10 }}>
+                {changingPassword ? (
+                  <>
+                    <PasswordForm submitLabel="Enregistrer" onSubmit={changePassword} onSuccess={() => setChangingPassword(false)} />
+                    <Text style={styles.small}>Vos autres appareils seront déconnectés.</Text>
+                    <Button onPress={() => setChangingPassword(false)}>Annuler</Button>
+                  </>
+                ) : (
+                  <Button mode="outlined" icon="lock-reset" onPress={() => setChangingPassword(true)}>
+                    Changer mon mot de passe
+                  </Button>
+                )}
+              </Card.Content>
+            </Card>
+          </>
+        )}
 
         <Button mode="contained" icon="logout" buttonColor={colors.danger} onPress={confirmLogout}>
           Se déconnecter

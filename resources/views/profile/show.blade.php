@@ -28,17 +28,22 @@
                     <h6 class="text-white mb-0"><i class='bx bx-user me-2'></i>MON PROFIL</h6>
                 </div>
                 <div class="card-body">
+                    @if ($user->profile_locked)
+                        <div class="alert alert-info py-2"><i class="bx bx-lock-alt me-1"></i>Compte partagé : son profil et son mot de passe ne peuvent pas être modifiés.</div>
+                    @endif
                     <ul class="nav nav-tabs" role="tablist" id="profile-tabs" data-active="{{ $activeTab }}">
                         <li class="nav-item" role="presentation">
                             <button type="button" class="nav-link {{ $activeTab === 'info' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tab-info" role="tab" aria-selected="{{ $activeTab === 'info' ? 'true' : 'false' }}">
                                 <i class='bx bx-id-card me-1'></i>Mes informations
                             </button>
                         </li>
+                        @unless ($user->profile_locked)
                         <li class="nav-item" role="presentation">
                             <button type="button" class="nav-link {{ $activeTab === 'password' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tab-password" role="tab" aria-selected="{{ $activeTab === 'password' ? 'true' : 'false' }}">
                                 <i class='bx bx-lock-alt me-1'></i>Mot de passe
                             </button>
                         </li>
+                        @endunless
                     </ul>
 
                     <div class="tab-content pt-4">
@@ -51,6 +56,7 @@
                                 @else
                                     <div class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center" style="width: 88px; height: 88px; font-size: 2rem">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</div>
                                 @endif
+                                @unless ($user->profile_locked)
                                 <form method="POST" action="{{ route('profile.photo') }}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2">
                                     @csrf
                                     <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm" style="max-width: 260px" required>
@@ -63,6 +69,7 @@
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Retirer</button>
                                     </form>
                                 @endif
+                                @endunless
                                 @error('photo')<div class="text-danger small w-100">{{ $message }}</div>@enderror
                             </div>
                             @if ($errors->hasAny(['name', 'phone', 'phone_password']))
@@ -80,11 +87,11 @@
                                 <div class="row g-3">
                                     <div class="col-12 col-md-6">
                                         <label for="name" class="form-label fw-semibold">Nom complet</label>
-                                        <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" class="form-control @error('name') is-invalid @enderror" maxlength="150" required>
+                                        <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" class="form-control @error('name') is-invalid @enderror" maxlength="150" required @disabled($user->profile_locked)>
                                     </div>
                                     <div class="col-12 col-md-6">
                                         <label for="phone" class="form-label fw-semibold">Numéro de téléphone</label>
-                                        <input type="tel" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control @error('phone') is-invalid @enderror" inputmode="tel" required>
+                                        <input type="tel" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control @error('phone') is-invalid @enderror" inputmode="tel" required @disabled($user->profile_locked)>
                                         <div class="form-text">C'est votre <strong>identifiant de connexion</strong>.</div>
                                     </div>
                                     <div class="col-12 {{ $errors->has('phone_password') ? '' : 'd-none' }}" id="phone-confirm">
@@ -106,11 +113,14 @@
                                 </table>
                                 <p class="text-muted small">Le rôle et l'institution sont attribués par votre responsable.</p>
 
-                                <button type="submit" class="btn btn-primary"><i class="bx bx-save me-1"></i>Enregistrer les modifications</button>
+                                @unless ($user->profile_locked)
+                                    <button type="submit" class="btn btn-primary"><i class="bx bx-save me-1"></i>Enregistrer les modifications</button>
+                                @endunless
                             </form>
                         </div>
 
                         {{-- Onglet 2 : mot de passe --}}
+                        @unless ($user->profile_locked)
                         <div class="tab-pane fade {{ $activeTab === 'password' ? 'show active' : '' }}" id="tab-password" role="tabpanel">
                             @if ($errors->hasAny(['current_password', 'password']))
                                 <div class="alert alert-danger py-2">
@@ -142,6 +152,7 @@
                                 <p class="text-muted small mt-2 mb-0">Vos autres sessions et appareils seront déconnectés.</p>
                             </form>
                         </div>
+                        @endunless
                     </div>
                 </div>
     </div>

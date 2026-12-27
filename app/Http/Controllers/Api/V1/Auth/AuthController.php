@@ -90,13 +90,16 @@ class AuthController extends Controller
     }
 
     /**
-     * Un seul jeton par appareil : se reconnecter remplace le précédent.
+     * Un seul jeton par appareil : se reconnecter remplace le précédent. Compte partagé (profil verrouillé) : deux
+     * téléphones du même modèle portent le même nom, on ne retire donc que les jetons expirés.
      *
      * @return array<string, mixed>
      */
     private function issueToken(User $user, string $device): array
     {
-        $user->tokens()->where('name', $device)->delete();
+        $user->tokens()->where('name', $device)
+            ->when($user->profile_locked, fn ($query) => $query->where('expires_at', '<', now()))
+            ->delete();
 
         $abilities = $user->must_change_password ? self::RESTRICTED : ['*'];
         $expiresAt = now()->addMinutes((int) config('sanctum.expiration'));

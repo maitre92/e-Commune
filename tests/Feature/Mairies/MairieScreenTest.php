@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Mairies;
 
+use App\Models\ActeMariage;
+use App\Models\ActeNaissance;
 use App\Models\ActivityLog;
 use App\Models\Mairie;
 use App\Models\User;
+use App\Services\Caisse\CaisseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BuildsFoundation;
@@ -12,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * Écran Mairies : liste, création et modification en modale,
- * suppression en soft delete. Désactiver une mairie coupe immédiatement l'accès de ses utilisateurs.
+ * suppression définitive par le superadmin (tout ce qui est lié à la mairie), douce sinon. Désactiver une mairie coupe immédiatement l'accès de ses utilisateurs.
  */
 class MairieScreenTest extends TestCase
 {
@@ -117,18 +120,62 @@ class MairieScreenTest extends TestCase
         $this->actingAs($this->adminNational)->delete("/mairies/{$mairie->id}")->assertForbidden();
         $this->assertNotSoftDeleted($mairie);
 
-        $this->actingAs($this->superadmin)->delete("/mairies/{$mairie->id}")->assertRedirect('/mairies');
-        $this->assertSoftDeleted($mairie);
-        $this->assertSame(1, ActivityLog::where('action', 'mairies.deleted')->count());
+        // Sans le nom retapé, rien n'est supprimé.
+        $this->actingAs($this->superadmin)->delete("/mairies/{$mairie->id}")->assertSessionHas('error');
+        $this->assertNotSoftDeleted($mairie);
+
+        $this->actingAs($this->superadmin)->delete("/mairies/{$mairie->id}", ['confirm_name' => $mairie->name])->assertRedirect('/mairies');
+        $this->assertNull(Mairie::withTrashed()->find($mairie->id));
+        $this->assertSame(1, ActivityLog::where('action', 'mairies.purged')->count());
     }
 
-    public function test_a_mairie_with_users_cannot_be_deleted_even_by_the_superadmin(): void
+    public function test_a_mairie_with_users_cannot_be_deleted_by_an_admin_national(): void
     {
         $mairie = Mairie::factory()->create();
         User::factory()->mairie($mairie)->create();
+        $this->adminNational->givePermissionTo('mairies.delete');
 
-        $this->actingAs($this->superadmin)->delete("/mairies/{$mairie->id}")->assertForbidden();
+        $this->actingAs($this->adminNational)->delete("/mairies/{$mairie->id}")->assertForbidden();
         $this->assertNotSoftDeleted($mairie);
+    }
+
+    public function test_the_superadmin_deletes_a_mairie_with_everything_linked_to_it(): void
+    {
+        [$gone, $kept] = Mairie::factory()->count(2)->create(['civil_extract_price' => 500, 'civil_centre_type' => 'principal', 'civil_centre_name' => 'X', 'civil_officer_name' => 'Y', 'civil_officer_title' => 'Z']);
+        foreach ([$gone, $kept] as $i => $mairie) {
+            $agent = User::factory()->mairie($mairie)->create();
+            $this->actingAs($agent)->post('/demandes-vgt/guichet', ['chassis_number' => "CH{$i}", 'type_or_brand' => '51 à 125 cm³'])->assertSessionHasNoErrors();
+            $acte = ActeNaissance::factory()->create(['mairie_id' => $mairie->id, 'user_id' => $agent->id]);
+            $this->actingAs($agent)->post("/actes-naissance/{$acte->id}/extrait")->assertSessionHas('print_extrait');
+            ActeMariage::factory()->create(['mairie_id' => $mairie->id, 'user_id' => $agent->id]);
+            app(CaisseService::class)->recevoir($agent, $agent);
+        }
+        $this->actingAs($this->superadmin);
+        User::factory()->mairie($gone)->create()->delete();
+
+        $tables = ['recettes', 'versements', 'extraits_naissance', 'actes_naissance', 'actes_mariage', 'demandes_vgt', 'motos', 'vignette_years', 'activity_logs', 'users'];
+        $count = fn (Mairie $mairie) => collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table($table)->where('mairie_id', $mairie->id)->count()])->all();
+        $before = $count($kept);
+        $this->assertNotContains(0, $count($gone), 'Chaque table a des données avant la suppression.');
+
+        $this->actingAs($this->superadmin)->get('/mairies')->assertOk()->assertSee('Tout supprimer');
+        $this->actingAs($this->superadmin)->delete("/mairies/{$gone->id}", ['confirm_name' => $gone->name])->assertSessionHas('status');
+
+        $this->assertNull(Mairie::withTrashed()->find($gone->id));
+        $this->assertSame([0], array_values(array_unique($count($gone))));
+        $this->assertSame($before, $count($kept), 'L\'autre mairie ne perd rien.');
+    }
+
+    public function test_a_mairie_is_kept_when_one_of_its_agents_also_worked_elsewhere(): void
+    {
+        [$mairie, $other] = Mairie::factory()->count(2)->create();
+        $agent = User::factory()->mairie($mairie)->create();
+        ActeNaissance::factory()->create(['mairie_id' => $other->id, 'user_id' => $agent->id]);
+
+        $this->actingAs($this->superadmin)->delete("/mairies/{$mairie->id}", ['confirm_name' => $mairie->name])->assertSessionHas('error');
+
+        $this->assertNotNull($mairie->fresh());
+        $this->assertNotNull($agent->fresh());
     }
 
     public function test_the_deactivated_institution_locks_its_users_out_immediately(): void

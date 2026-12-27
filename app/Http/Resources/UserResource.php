@@ -33,6 +33,7 @@ class UserResource extends JsonResource
                 'name' => $institution->name,
             ] : null,
             'must_change_password' => $this->must_change_password,
+            'profile_locked' => (bool) $this->profile_locked,
             'permissions' => $this->getAllPermissions()->pluck('name')->sort()->values()->all(),
         ];
     }

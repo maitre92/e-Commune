@@ -49,6 +49,11 @@ class UserPolicy
 
     private function canManage(User $user, User $target): bool
     {
+        // Compte partagé verrouillé : seul le superadmin (Gate::before) y touche.
+        if ($target->profile_locked) {
+            return false;
+        }
+
         if (! ($user->roleName()?->canManage($target->roleName() ?? RoleName::Superadmin) ?? false)) {
             return false;
         }

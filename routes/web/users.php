@@ -11,4 +11,5 @@ Route::middleware(['auth', 'active', 'channel:web', 'password.changed'])->group(
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:users.delete')->name('users.destroy');
     Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware('permission:users.reset_password')->name('users.reset-password');
     Route::post('/users/{user}/revoke-access', [UserController::class, 'revokeAccess'])->middleware('permission:users.revoke_access')->name('users.revoke-access');
+    Route::put('/users/{user}/profile-lock', [UserController::class, 'profileLock'])->middleware('permission:users.lock_profile')->name('users.profile-lock');
 });

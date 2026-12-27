@@ -7,14 +7,17 @@ use App\Http\Requests\Web\StoreMairieRequest;
 use App\Http\Requests\Web\UpdateMairieRequest;
 use App\Models\Mairie;
 use App\Models\User;
+use App\Services\Users\DataPurger;
 use App\Services\Users\UserProvisioningService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
  * Écran Mairies : liste, création et modification en
- * modale, activation/désactivation, suppression en soft delete. Désactiver une mairie coupe l'accès de tous
+ * modale, activation/désactivation, suppression (définitive avec toutes ses données par le superadmin, douce sinon). Désactiver une mairie coupe l'accès de tous
  * ses utilisateurs (sessions et jetons supprimés, ARCHITECTURE §11).
  */
 class MairieController extends Controller
@@ -48,12 +51,25 @@ class MairieController extends Controller
         return redirect()->route('mairies.index')->with('status', "Mairie « {$mairie->name} » modifiée.");
     }
 
-    public function destroy(Mairie $mairie): RedirectResponse
+    public function destroy(Request $request, Mairie $mairie, DataPurger $purger): RedirectResponse
     {
         Gate::authorize('delete', $mairie);
 
-        // Logique métier, jamais contournée (même par le superadmin, D16) : contrairement à la permission,
-        // elle ne passe pas par Gate::before.
+        // Le superadmin supprime définitivement la mairie, ses comptes et ses registres ; le nom doit être retapé.
+        if ($request->user()->isSuperadmin()) {
+            if (trim((string) $request->input('confirm_name')) !== trim($mairie->name)) {
+                return redirect()->route('mairies.index')->with('error', 'Suppression annulée : le nom saisi ne correspond pas à cette mairie.');
+            }
+
+            try {
+                $purger->purgeMairie($request->user(), $mairie);
+            } catch (ValidationException $e) {
+                return redirect()->route('mairies.index')->with('error', $e->getMessage());
+            }
+
+            return redirect()->route('mairies.index')->with('status', "Mairie « {$mairie->name} » supprimée avec toutes ses données.");
+        }
+
         abort_if($mairie->users()->exists(), 403, 'Cette mairie a encore des utilisateurs rattachés : réaffectez-les avant de la supprimer.');
 
         $mairie->delete();

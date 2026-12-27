@@ -72,7 +72,11 @@
                                             <i class='bx bx-id-card'></i>
                                         </button>
                                     @endcan
-                                    @can('delete', $mairie)
+                                    @if (auth()->user()->isSuperadmin())
+                                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#purgeMairie-{{ $mairie->id }}" title="Supprimer avec toutes ses données">
+                                            <i class='bx bx-trash'></i>
+                                        </button>
+                                    @elsecan('delete', $mairie)
                                         <form method="POST" action="{{ route('mairies.destroy', $mairie) }}" class="js-delete-mairie" data-name="{{ $mairie->name }}">
                                             @csrf
                                             @method('DELETE')
@@ -80,7 +84,7 @@
                                                 <i class='bx bx-trash'></i>
                                             </button>
                                         </form>
-                                    @endcan
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -202,6 +206,12 @@
             @endif
         @endcan
     @endforeach
+
+    @if (auth()->user()->isSuperadmin())
+        @foreach ($mairies as $mairie)
+            @include('mairies._purge', ['mairie' => $mairie])
+        @endforeach
+    @endif
 @endsection
 
 @push('scripts')

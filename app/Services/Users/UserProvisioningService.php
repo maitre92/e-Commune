@@ -84,6 +84,8 @@ class UserProvisioningService
      */
     public function updateProfile(User $user, array $data): bool
     {
+        $this->assertProfileUnlocked($user, 'name');
+
         $user->fill(['name' => $data['name'], 'phone' => $data['phone']]);
 
         if (! $user->isDirty()) {
@@ -101,6 +103,8 @@ class UserProvisioningService
      */
     public function updatePhoto(User $user, UploadedFile $photo): void
     {
+        $this->assertProfileUnlocked($user, 'photo');
+
         $old = $user->photo_path;
         $user->forceFill(['photo_path' => $photo->store('users/photos', 'public')])->save();
 
@@ -112,6 +116,8 @@ class UserProvisioningService
     /** Retire la photo : les initiales reviennent. */
     public function removePhoto(User $user): void
     {
+        $this->assertProfileUnlocked($user, 'photo');
+
         if ($user->photo_path) {
             Storage::disk('public')->delete($user->photo_path);
             $user->forceFill(['photo_path' => null])->save();
@@ -217,6 +223,8 @@ class UserProvisioningService
      */
     public function changePassword(User $user, string $newPassword, ?string $currentSessionId = null): void
     {
+        $this->assertProfileUnlocked($user, 'password');
+
         DB::transaction(function () use ($user, $newPassword, $currentSessionId) {
             $user->forceFill([
                 'password' => $newPassword,
@@ -241,6 +249,9 @@ class UserProvisioningService
             throw new AuthorizationException('Vous ne pouvez pas réinitialiser ce compte.');
         }
 
+        // Un mot de passe temporaire doit être changé à la connexion : impossible sur un compte verrouillé.
+        $this->assertProfileUnlocked($target, 'password');
+
         $temporary = $this->generateTemporaryPassword();
 
         DB::transaction(function () use ($actor, $target, $temporary) {
@@ -250,6 +261,28 @@ class UserProvisioningService
         });
 
         return $temporary;
+    }
+
+    /**
+     * Verrouille ou déverrouille le profil d'un compte partagé (testeurs, examen Google Play) : tant qu'il est
+     * verrouillé, son mot de passe, son numéro, son nom et sa photo ne changent plus. Réservé au superadmin.
+     *
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function setProfileLock(User $actor, User $target, bool $locked): void
+    {
+        if (! $actor->isSuperadmin()) {
+            throw new AuthorizationException('Seul le superadmin peut verrouiller un profil.');
+        }
+        if ($locked && $target->isSuperadmin()) {
+            throw ValidationException::withMessages(['profile_locked' => 'Un compte superadmin ne peut pas être verrouillé.']);
+        }
+        if ($locked && $target->must_change_password) {
+            throw ValidationException::withMessages(['profile_locked' => 'Ce compte a encore un mot de passe temporaire : connectez-vous une fois avec lui pour le changer, puis verrouillez-le.']);
+        }
+
+        $target->forceFill(['profile_locked' => $locked])->save();
     }
 
     /**
@@ -280,6 +313,13 @@ class UserProvisioningService
         }
 
         return Str::of(implode('', collect($chars)->shuffle()->all()))->toString();
+    }
+
+    private function assertProfileUnlocked(User $user, string $field): void
+    {
+        if ($user->profile_locked) {
+            throw ValidationException::withMessages([$field => 'Ce compte est partagé : son profil et son mot de passe ne peuvent pas être modifiés.']);
+        }
     }
 
     private function assertActorMayCreate(?User $actor, RoleName $role): void
