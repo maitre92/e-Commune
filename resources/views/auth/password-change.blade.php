@@ -26,16 +26,16 @@
 
         <div class="mb-3">
             <label for="current_password" class="form-label">Mot de passe actuel</label>
-            <input type="password" id="current_password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" autocomplete="current-password" required autofocus>
+            <x-password-input name="current_password" autocomplete="current-password" required autofocus />
         </div>
         <div class="mb-3">
             <label for="password" class="form-label">Nouveau mot de passe</label>
-            <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="new-password" required>
+            <x-password-input name="password" autocomplete="new-password" required />
             <div class="form-text">8 caractères au moins, avec des lettres et des chiffres.</div>
         </div>
         <div class="mb-4">
             <label for="password_confirmation" class="form-label">Confirmer le nouveau mot de passe</label>
-            <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" autocomplete="new-password" required>
+            <x-password-input name="password_confirmation" autocomplete="new-password" required />
         </div>
 
         <div class="d-grid">

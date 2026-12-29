@@ -52,7 +52,11 @@
         .act-parent-label { border: 1.5px solid #1f2937; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg); font-family: Georgia, serif; font-weight: 700; font-size: 1.05rem; }
         .act-sex { display: flex; gap: 8px; }
         .act-sex label { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; font-size: 1rem; border: 1px solid #9ca3af; border-radius: 6px; padding: 4px 14px; cursor: pointer; }
-        .act-sex input { display: none; }
+        {{-- Masqué sans display:none : sinon un choix obligatoire oublié bloque l'envoi sans aucun message. --}}
+        .act-sex label { position: relative; }
+        .act-sex input[type="radio"] { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
+        .act-sex label:has(input:focus-visible) { outline: 2px solid rgba(29, 78, 137, .5); }
+        .act-sex label:has(input:user-invalid) { border-color: #dc3545; background: rgba(220, 53, 69, .08); }
         .act-sex input:checked + span { color: #fff; }
         .act-sex label:has(input:checked) { background: #1d4e89; border-color: #1d4e89; color: #fff; }
         .act-sheet input, .act-sheet select { width: 100%; min-width: 0; border: 0; border-bottom: 1px dotted #4b5563; border-radius: 0; background: transparent; padding: 3px 4px;
@@ -64,7 +68,7 @@
         .act-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .act-more { margin-top: 8px; font-size: .8rem; }
         .act-more summary { cursor: pointer; color: #1d4e89; font-weight: 600; }
-        .act-actions { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 12px; margin-top: 12px; background: rgba(255,255,255,.94); border-top: 1px solid #e5e7eb; }
+        .act-actions { position: sticky; bottom: var(--act-footer, 0px); z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 12px; margin-top: 12px; background: rgba(255,255,255,.94); border-top: 1px solid #e5e7eb; }
         .act-fixed { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; font-size: 1.05rem; padding: 3px 4px; }
         .act-group { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; margin-top: 8px; }
         .act-sub2 { font-size: .72rem; color: #4b5563; font-weight: 700; text-transform: uppercase; margin: 6px 0 0; }
@@ -338,6 +342,18 @@
         };
         mirror('husband_last_name', 'husband_father_last_name');
         mirror('wife_last_name', 'wife_father_last_name');
+
+        // Le pied de page fixe recouvrait les boutons Enregistrer : ils s'arrêtent juste au-dessus de lui.
+        const placeActions = () => {
+            const footer = document.querySelector('.page-footer');
+            const fixed = footer && getComputedStyle(footer).position === 'fixed';
+            document.documentElement.style.setProperty('--act-footer', (fixed ? footer.offsetHeight : 0) + 'px');
+        };
+        window.addEventListener('resize', placeActions);
+        placeActions();
+
+        // Une case refusée dans la partie repliée (n°, date, officier) : on l'ouvre pour que le message soit visible.
+        document.getElementById('acte-form')?.addEventListener('invalid', (event) => event.target.closest('details')?.setAttribute('open', ''), true);
 
         $(document).on('submit', '.js-delete-acte', function (event) {
             event.preventDefault();

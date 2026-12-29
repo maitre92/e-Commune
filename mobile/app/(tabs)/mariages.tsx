@@ -126,6 +126,18 @@ export default function MariagesScreen() {
   };
 
   const save = async (print: boolean) => {
+    // Sans réglages, un nouvel acte ou un extrait est refusé par le serveur : on dit pourquoi.
+    if (!settings?.pret && (print || !acte)) {
+      setMessage({
+        text: !settings
+          ? 'Réglages de l\'état civil non chargés : vérifiez la connexion, puis rouvrez cet écran.'
+          : canConfigure
+            ? 'Réglez d\'abord l\'état civil de la mairie (centre et officier signataire) : bouton en haut de l\'écran.'
+            : 'L\'état civil de la mairie n\'est pas encore réglé (centre et officier signataire) : demandez au maire.',
+        ok: false,
+      });
+      return;
+    }
     setBusy(true);
     setErrors({});
     setMessage(null);
@@ -300,7 +312,7 @@ export default function MariagesScreen() {
         </HelperText>
 
         {canSave && canPrint ? (
-          <Button mode="contained" icon="printer" onPress={() => save(true)} loading={busy} disabled={busy || !settings?.pret} contentStyle={styles.big} labelStyle={styles.bigLabel}>
+          <Button mode="contained" icon="printer" onPress={() => save(true)} loading={busy} disabled={busy} contentStyle={styles.big} labelStyle={styles.bigLabel}>
             Enregistrer et imprimer
           </Button>
         ) : null}

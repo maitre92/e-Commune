@@ -50,13 +50,13 @@ export default function PasswordForm({ submitLabel, onSubmit, onSuccess }: Props
     }
   };
 
-  const eye = <TextInput.Icon icon={visible ? 'eye-off' : 'eye'} onPress={() => setVisible((v) => !v)} />;
+  const eye = <TextInput.Icon icon={visible ? 'eye-off' : 'eye'} onPress={() => setVisible((v) => !v)} accessibilityLabel={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} />;
 
   return (
     <View style={styles.form}>
       <TextInput mode="outlined" label="Mot de passe actuel" value={current} onChangeText={setCurrent} secureTextEntry={!visible} autoCapitalize="none" right={eye} />
-      <TextInput mode="outlined" label="Nouveau mot de passe" value={next} onChangeText={setNext} secureTextEntry={!visible} autoCapitalize="none" />
-      <TextInput mode="outlined" label="Confirmer le nouveau mot de passe" value={confirmation} onChangeText={setConfirmation} secureTextEntry={!visible} autoCapitalize="none" />
+      <TextInput mode="outlined" label="Nouveau mot de passe" value={next} onChangeText={setNext} secureTextEntry={!visible} autoCapitalize="none" right={eye} />
+      <TextInput mode="outlined" label="Confirmer le nouveau mot de passe" value={confirmation} onChangeText={setConfirmation} secureTextEntry={!visible} autoCapitalize="none" right={eye} />
       <HelperText type="error" visible={!!error}>
         {error}
       </HelperText>

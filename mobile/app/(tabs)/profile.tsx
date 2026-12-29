@@ -18,6 +18,7 @@ export default function ProfileScreen() {
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [currentPassword, setCurrentPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -139,7 +140,7 @@ export default function ProfileScreen() {
                 <TextInput mode="outlined" label="Nom et prénom(s)" value={name} onChangeText={setName} />
                 <TextInput mode="outlined" label="Numéro de téléphone (identifiant)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
                 {phoneChanged ? (
-                  <TextInput mode="outlined" label="Mot de passe actuel (pour changer de numéro)" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry />
+                  <TextInput mode="outlined" label="Mot de passe actuel (pour changer de numéro)" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry={!showPassword} autoCapitalize="none" right={<TextInput.Icon icon={showPassword ? 'eye-off' : 'eye'} onPress={() => setShowPassword((v) => !v)} accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} />} />
                 ) : null}
                 <Button mode="contained" icon="content-save" onPress={saveInfo} loading={busy} disabled={busy}>
                   Enregistrer

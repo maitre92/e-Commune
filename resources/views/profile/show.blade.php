@@ -97,7 +97,7 @@
                                     <div class="col-12 {{ $errors->has('phone_password') ? '' : 'd-none' }}" id="phone-confirm">
                                         <div class="alert alert-warning py-2 mb-2"><i class="bx bx-error me-1"></i>Vous changez votre identifiant de connexion : confirmez avec votre mot de passe actuel.</div>
                                         <label for="phone_password" class="form-label fw-semibold">Mot de passe actuel</label>
-                                        <input type="password" id="phone_password" name="phone_password" class="form-control @error('phone_password') is-invalid @enderror" autocomplete="current-password">
+                                        <x-password-input name="phone_password" autocomplete="current-password" />
                                     </div>
                                 </div>
 
@@ -136,16 +136,16 @@
                                 <div class="row g-3">
                                     <div class="col-12 col-md-4">
                                         <label for="current_password" class="form-label fw-semibold">Mot de passe actuel</label>
-                                        <input type="password" id="current_password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" autocomplete="current-password" required>
+                                        <x-password-input name="current_password" autocomplete="current-password" required />
                                     </div>
                                     <div class="col-12 col-md-4">
                                         <label for="password" class="form-label fw-semibold">Nouveau mot de passe</label>
-                                        <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="new-password" required>
+                                        <x-password-input name="password" autocomplete="new-password" required />
                                         <small class="text-muted">8 caractères au moins, avec des lettres et des chiffres.</small>
                                     </div>
                                     <div class="col-12 col-md-4">
                                         <label for="password_confirmation" class="form-label fw-semibold">Confirmer le nouveau mot de passe</label>
-                                        <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" autocomplete="new-password" required>
+                                        <x-password-input name="password_confirmation" autocomplete="new-password" required />
                                     </div>
                                 </div>
                                 <button type="submit" class="btn btn-primary mt-4"><i class="bx bx-lock-alt me-1"></i>Changer le mot de passe</button>
